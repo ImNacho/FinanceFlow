@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Schibsted_Grotesk } from 'next/font/google';
+import { PwaRegister } from '@/components/pwa/pwa-register';
 import './globals.css';
 
 const uiFont = Schibsted_Grotesk({
@@ -12,6 +13,15 @@ export const metadata: Metadata = {
   title: 'FinanceFlow — Finanzas Personales Colombia',
   description:
     'Bóveda de finanzas personales para Colombia: partida doble ligera, quincenas, extractos CSV, bolsillos y metas.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   appleWebApp: {
     capable: true,
     title: 'FinanceFlow',
@@ -44,6 +54,7 @@ export default function RootLayout({
           Saltar al contenido principal
         </a>
         {children}
+        <PwaRegister />
       </body>
     </html>
   );

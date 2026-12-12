@@ -28,6 +28,10 @@ export function middleware(request: NextRequest) {
     pathname === '/api/health' ||
     pathname === '/atajo' ||
     pathname === '/icon.svg' ||
+    pathname === '/icon-192.png' ||
+    pathname === '/icon-512.png' ||
+    pathname === '/apple-touch-icon.png' ||
+    pathname === '/sw.js' ||
     pathname === '/manifest.webmanifest' ||
     pathname === '/favicon.ico'
   ) {
@@ -81,5 +85,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icon.svg|icon-192.png|icon-512.png|apple-touch-icon.png).*)',
+  ],
 };

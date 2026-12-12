@@ -93,6 +93,10 @@ import {
   PersonalOnboardingModal,
   saveAllKnownAccounts,
 } from '@/components/auth/auth-screen';
+import {
+  loadAccountingFromSupabase,
+  syncAccountingToSupabase,
+} from '@/lib/supabase/accounting-sync';
 import { AdminPanelView } from '@/components/admin/admin-panel';
 import { UserSettingsPanel } from '@/components/settings/user-settings-panel';
 import { WorkIncomeManager } from '@/components/work-income/work-income-manager';
@@ -479,34 +483,59 @@ export default function FinanceFlowApp() {
       setNeedsOnboarding(false);
     };
 
+    let hadLocalCopy = false;
     try {
       const saved = window.localStorage.getItem(userStorageKey);
       if (saved) {
         applyVault(JSON.parse(saved) as Record<string, unknown>);
-        return;
+        hadLocalCopy = true;
       }
     } catch {
       // continuar a respaldo en nube
     }
 
-    // Sin copia local (nuevo dispositivo o caché borrada): intentar hidratar desde Supabase / servidor
-    fetch('/api/vault')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { ok?: boolean; vault?: Record<string, unknown> | null } | null) => {
+    const categoriesById = new Map(SYSTEM_CATEGORIES.map((c) => [c.id, c.name]));
+
+    // 1. Intentar hidratación directa desde tablas contables de Supabase (RLS por auth.uid())
+    loadAccountingFromSupabase(categoriesById)
+      .then((dbSnapshot) => {
         if (cancelled) return;
-        if (data?.ok && data.vault && typeof data.vault === 'object') {
+        if (dbSnapshot) {
+          applyVault(dbSnapshot as unknown as Record<string, unknown>);
           try {
-            window.localStorage.setItem(userStorageKey, JSON.stringify(data.vault));
+            const existingRaw = window.localStorage.getItem(userStorageKey);
+            const existingObj = existingRaw ? (JSON.parse(existingRaw) as Record<string, unknown>) : {};
+            window.localStorage.setItem(
+              userStorageKey,
+              JSON.stringify({ ...existingObj, ...dbSnapshot }),
+            );
           } catch {
             // ignore quota
           }
-          applyVault(data.vault);
-        } else {
-          setNeedsOnboarding(true);
+          return;
         }
+
+        if (hadLocalCopy) return;
+
+        // 2. Sin copia local ni filas aún en Supabase: intentar respaldo en `/api/vault`
+        return fetch('/api/vault')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data: { ok?: boolean; vault?: Record<string, unknown> | null } | null) => {
+            if (cancelled) return;
+            if (data?.ok && data.vault && typeof data.vault === 'object') {
+              try {
+                window.localStorage.setItem(userStorageKey, JSON.stringify(data.vault));
+              } catch {
+                // ignore quota
+              }
+              applyVault(data.vault);
+            } else {
+              setNeedsOnboarding(true);
+            }
+          });
       })
       .catch(() => {
-        if (!cancelled) setNeedsOnboarding(true);
+        if (!cancelled && !hadLocalCopy) setNeedsOnboarding(true);
       });
 
     return () => {
@@ -558,6 +587,14 @@ export default function FinanceFlowApp() {
         targetUserId: currentUser.id,
         summary: `Bóveda financiera sincronizada (${accounts.length} cuentas · ${transactions.length} movs)`,
         vaultData: vaultPayload,
+      });
+      void syncAccountingToSupabase({
+        accounts,
+        transactions,
+        goals,
+        categoryBudgets,
+        recurringPayments,
+        debts,
       });
     }, 450);
 
