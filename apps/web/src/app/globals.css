@@ -1,0 +1,709 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Sistema visual FinanceFlow V3 — «Aurora Prism & Luminous Glass»
+ * Fondo atmosférico multicolor con gradientes en espacio perceptual OKLCH/OKLAB,
+ * tarjetas luminosas con profundidad por capas y acento vibrante rubí → fucsia → violeta.
+ * El dock inferior (`AppleFloatingDock`) conserva su estilo original limpio.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+    --in-oklab: ;
+    --in-oklch: ;
+    --surface-0: #faf7ff;
+    --surface-1: #ffffff;
+    --surface-2: #f3eefc;
+    --card-surface: rgba(255, 255, 255, 0.9);
+    --card-border: rgba(147, 51, 234, 0.16);
+    --card-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(124, 58, 237, 0.08),
+      0 2px 4px rgba(15, 23, 42, 0.05),
+      0 14px 34px -10px rgba(124, 58, 237, 0.18),
+      0 22px 48px -18px rgba(225, 29, 72, 0.14);
+    --hairline: rgba(30, 20, 60, 0.1);
+    --hairline-strong: rgba(124, 58, 237, 0.22);
+    --ink: #13111c;
+    --ink-muted: #5b5570;
+    --lacre: linear-gradient(135deg var(--in-oklch), #f43f5e 0%, #e11d48 48%, #9333ea 100%);
+    --lacre-solid: #e11d48;
+    --lacre-tint: rgba(225, 29, 72, 0.12);
+    --focus-ring: rgba(225, 29, 72, 0.65);
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+      --in-oklch: in oklch;
+    }
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --surface-0: #080712;
+    --surface-1: #131122;
+    --surface-2: #1c1831;
+    --card-surface: rgba(22, 18, 42, 0.84);
+    --card-border: rgba(216, 180, 254, 0.2);
+    --card-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+      0 18px 44px -14px rgba(0, 0, 0, 0.85),
+      0 14px 36px -16px rgba(147, 51, 234, 0.34);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --hairline-strong: rgba(192, 132, 252, 0.24);
+    --ink: #f5f3ff;
+    --ink-muted: #a6a0be;
+    --lacre-tint: rgba(244, 63, 94, 0.16);
+    --focus-ring: rgba(244, 63, 94, 0.7);
+  }
+
+  body {
+    background-color: var(--surface-0);
+    background-image:
+      radial-gradient(62rem 36rem at -8% -6%, rgba(244, 63, 94, 0.2), transparent 62%),
+      radial-gradient(54rem 34rem at 104% 0%, rgba(139, 92, 246, 0.22), transparent 60%),
+      radial-gradient(48rem 32rem at 85% 96%, rgba(16, 185, 129, 0.14), transparent 58%),
+      radial-gradient(44rem 28rem at 10% 92%, rgba(245, 158, 11, 0.14), transparent 58%);
+    background-attachment: fixed;
+    color: var(--ink);
+    @apply antialiased min-h-screen selection:bg-[#e11d48] selection:text-white;
+    font-feature-settings: 'ss01', 'cv11';
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  html.dark body {
+    background-image:
+      radial-gradient(60rem 36rem at -10% -8%, rgba(225, 29, 72, 0.28), transparent 60%),
+      radial-gradient(54rem 34rem at 106% -4%, rgba(124, 58, 237, 0.32), transparent 60%),
+      radial-gradient(46rem 30rem at 88% 98%, rgba(16, 185, 129, 0.18), transparent 58%),
+      radial-gradient(44rem 28rem at 8% 92%, rgba(249, 115, 22, 0.16), transparent 58%);
+  }
+
+  /* Cifras alineadas: todas las cantidades usan dígitos tabulares de la familia de interfaz */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Listas desplegables nativas legibles en ambos modos */
+  select {
+    color-scheme: light;
+  }
+
+  html.dark select {
+    color-scheme: dark !important;
+  }
+
+  select option {
+    background-color: #ffffff !important;
+    color: #18181b !important;
+    padding: 8px 12px;
+  }
+
+  html.dark select option {
+    background-color: #131316 !important;
+    color: #f2f2f4 !important;
+  }
+
+  select option:checked {
+    background-color: #b3163c !important;
+    color: #ffffff !important;
+  }
+}
+
+@keyframes appleViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dynamicIslandPop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sealPress {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Dock: movimientos estilo iOS (resorte con ligero rebote) */
+@keyframes dockRise {
+  from {
+    opacity: 0;
+    transform: translateY(140%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dockIconPop {
+  0% {
+    transform: scale(0.8) translateY(2px);
+  }
+  55% {
+    transform: scale(1.14) translateY(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes dockItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dockPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Barra superior */
+@keyframes topbarDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-110%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes topbarLabelIn {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@layer utilities {
+  .topbar-drop {
+    animation: topbarDrop 0.7s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  }
+
+  .topbar-label-in {
+    animation: topbarLabelIn 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+
+  /* Transformación barra abierta ⇄ cápsula flotante */
+  .topbar-morph {
+    transition: max-width 0.55s cubic-bezier(0.34, 1.15, 0.64, 1), height 0.45s cubic-bezier(0.34, 1.3, 0.64, 1),
+      margin 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), padding 0.45s cubic-bezier(0.34, 1.3, 0.64, 1),
+      width 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), background-color 0.35s ease, border-color 0.35s ease,
+      box-shadow 0.35s ease, font-size 0.35s ease, max-height 0.35s ease, opacity 0.25s ease,
+      backdrop-filter 0.35s ease;
+  }
+
+  .dock-rise {
+    animation: dockRise 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.15s both;
+  }
+
+  .dock-icon-pop {
+    animation: dockIconPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .dock-item-in {
+    animation: dockItemIn 0.42s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+  }
+
+  .dock-panel-in {
+    transform-origin: bottom center;
+    animation: dockPanelIn 0.38s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+  }
+
+  /* Indicador líquido que se desliza entre pestañas */
+  .dock-halo {
+    transition: transform 0.55s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.45s cubic-bezier(0.34, 1.45, 0.64, 1),
+      height 0.45s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.2s ease;
+  }
+
+  .dock-halo-instant {
+    transition: opacity 0.2s ease;
+  }
+
+  /* Respuesta táctil: se hunde al presionar y vuelve con resorte */
+  .dock-press {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+  }
+
+  .dock-press:active {
+    transform: scale(0.86);
+    transition-duration: 0.12s;
+  }
+
+  .dock-morph {
+    transition: height 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), padding 0.4s cubic-bezier(0.34, 1.3, 0.64, 1),
+      width 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.25s ease, max-height 0.35s ease, transform 0.4s
+      cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+
+  /* Superficie principal luminosa con cristal y brillo superior sutil */
+  .bg-rose-card {
+    background-color: var(--card-surface);
+    background-image: linear-gradient(
+      145deg var(--in-oklab),
+      color-mix(in oklab, var(--surface-1) 92%, #f43f5e 8%) 0%,
+      var(--card-surface) 52%,
+      color-mix(in oklab, var(--surface-1) 92%, #8b5cf6 8%) 100%
+    );
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: var(--card-shadow);
+  }
+
+  .bg-rose-glass {
+    background-color: color-mix(in oklab, var(--surface-1) 86%, transparent);
+    background-image: none;
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .border-rose-subtle {
+    border-color: var(--card-border);
+  }
+
+  /* Hero Prism: tarjeta protagonista vibrante con contraste > 7:1 para texto blanco */
+  .ff-hero-prism {
+    position: relative;
+    overflow: hidden;
+    background-color: #9f1239;
+    background-image:
+      radial-gradient(28rem 18rem at 92% 8%, rgba(251, 191, 36, 0.34), transparent 62%),
+      radial-gradient(24rem 18rem at 6% 96%, rgba(56, 189, 248, 0.28), transparent 62%),
+      linear-gradient(135deg var(--in-oklch), #e11d48 0%, #9333ea 52%, #4338ca 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 18px 42px -14px rgba(147, 51, 234, 0.5),
+      0 12px 28px -12px rgba(225, 29, 72, 0.45);
+    color: #ffffff;
+  }
+
+  /* Hero Admin: misma identidad Aurora Prism orientada al centro de mando */
+  .ff-hero-admin {
+    position: relative;
+    overflow: hidden;
+    background-color: #3730a3;
+    background-image:
+      radial-gradient(26rem 16rem at 96% 10%, rgba(244, 63, 94, 0.38), transparent 62%),
+      radial-gradient(22rem 16rem at 4% 92%, rgba(16, 185, 129, 0.24), transparent 62%),
+      linear-gradient(135deg var(--in-oklch), #3730a3 0%, #7e22ce 52%, #be123c 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 18px 42px -14px rgba(79, 70, 229, 0.48),
+      0 10px 26px -12px rgba(190, 18, 60, 0.38);
+    color: #ffffff;
+  }
+
+  /* Tarjetas KPI con profundidad 3D, borde especular superior y sombra cromática */
+  .ff-tile-emerald {
+    background-image: linear-gradient(
+      145deg var(--in-oklab),
+      color-mix(in oklab, var(--surface-1) 82%, #10b981 18%),
+      color-mix(in oklab, var(--surface-1) 92%, #06b6d4 8%)
+    );
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 14px 30px -14px rgba(16, 185, 129, 0.35);
+  }
+
+  .ff-tile-coral {
+    background-image: linear-gradient(
+      145deg var(--in-oklab),
+      color-mix(in oklab, var(--surface-1) 82%, #f43f5e 18%),
+      color-mix(in oklab, var(--surface-1) 92%, #f97316 8%)
+    );
+    border: 1px solid rgba(244, 63, 94, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 14px 30px -14px rgba(244, 63, 94, 0.35);
+  }
+
+  .ff-tile-violet {
+    background-image: linear-gradient(
+      145deg var(--in-oklab),
+      color-mix(in oklab, var(--surface-1) 82%, #8b5cf6 18%),
+      color-mix(in oklab, var(--surface-1) 92%, #ec4899 8%)
+    );
+    border: 1px solid rgba(139, 92, 246, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 14px 30px -14px rgba(139, 92, 246, 0.35);
+  }
+
+  .ff-tile-amber {
+    background-image: linear-gradient(
+      145deg var(--in-oklab),
+      color-mix(in oklab, var(--surface-1) 82%, #f59e0b 18%),
+      color-mix(in oklab, var(--surface-1) 92%, #f43f5e 8%)
+    );
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 14px 30px -14px rgba(245, 158, 11, 0.35);
+  }
+
+  /* Tarjeta VIP Pro: estética obsidiana + oro + rubí de alto impacto para conversión */
+  .ff-pro-card {
+    position: relative;
+    overflow: hidden;
+    background-color: #140c1f;
+    background-image:
+      radial-gradient(24rem 16rem at 96% 0%, rgba(251, 191, 36, 0.34), transparent 60%),
+      radial-gradient(22rem 16rem at 4% 100%, rgba(244, 63, 94, 0.32), transparent 62%),
+      radial-gradient(18rem 14rem at 50% 50%, rgba(139, 92, 246, 0.22), transparent 70%),
+      linear-gradient(145deg var(--in-oklch), #1a0f2e 0%, #241029 52%, #170d1e 100%);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    box-shadow:
+      inset 0 1px 0 rgba(254, 243, 199, 0.32),
+      0 20px 44px -16px rgba(245, 158, 11, 0.32),
+      0 16px 36px -16px rgba(225, 29, 72, 0.42);
+    color: #ffffff;
+  }
+
+  /* Botón CTA VIP Pro con brillo dorado-rubí y destello en GPU al pasar el cursor */
+  .ff-pro-cta {
+    position: relative;
+    overflow: hidden;
+    background-color: #f59e0b;
+    background-image: linear-gradient(135deg var(--in-oklch), #fbbf24 0%, #f97316 42%, #e11d48 100%);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 10px 26px -8px rgba(249, 115, 22, 0.65),
+      0 6px 18px -6px rgba(225, 29, 72, 0.55);
+  }
+
+  .ff-pro-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.38) 50%, transparent 80%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ff-pro-cta:hover::after {
+      transform: translateX(120%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  /* Contenedor Bento con container queries y micro-elevación */
+  .ff-bento-card {
+    container-type: inline-size;
+  }
+
+  .ff-bento-hover {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+  }
+
+  .ff-bento-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(192, 132, 252, 0.38);
+  }
+
+  /* Malla geométrica sutil para héroes (CSS puro, sin imágenes externas) */
+  .ff-grid-pattern::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse at 75% 20%, black 15%, transparent 72%);
+    -webkit-mask-image: radial-gradient(ellipse at 75% 20%, black 15%, transparent 72%);
+  }
+
+  .surface-sunken {
+    background-color: var(--surface-2);
+  }
+
+  .border-hairline {
+    border-color: var(--hairline);
+  }
+
+  .border-hairline-strong {
+    border-color: var(--hairline-strong);
+  }
+
+  .text-ink-muted {
+    color: var(--ink-muted);
+  }
+
+  /* El acento: degradado rojo de lacre con un brillo interior mínimo, sin resplandor neón */
+  .bg-brand-red {
+    background-image: var(--lacre);
+    background-color: var(--lacre-solid);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .bg-brand-red-soft {
+    background-color: var(--lacre-tint);
+    background-image: none;
+  }
+
+  .text-brand-red {
+    background-image: var(--lacre);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .shadow-brand-red {
+    box-shadow:
+      0 8px 24px -8px rgba(225, 29, 72, 0.52),
+      0 6px 18px -10px rgba(147, 51, 234, 0.42);
+  }
+
+  /* Línea de lacre: indicador de estado activo */
+  .lacre-rule {
+    background-image: var(--lacre);
+    height: 2px;
+    border-radius: 2px;
+  }
+
+  /* Control de listas desplegables (.ff-select) */
+  .ff-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.1rem 1.1rem;
+    padding-right: 2.5rem !important;
+    background-color: var(--surface-1);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0.75rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  :is(.dark .ff-select) {
+    background-color: var(--surface-2) !important;
+    color: var(--ink) !important;
+    border-color: var(--hairline-strong) !important;
+  }
+
+  .ff-select:hover {
+    border-color: rgba(179, 22, 60, 0.4) !important;
+  }
+
+  .ff-select:focus {
+    outline: none;
+    border-color: #c81e43 !important;
+    box-shadow: 0 0 0 3px var(--lacre-tint) !important;
+  }
+
+  /* Movimiento: solo responde a acciones (cambio de vista, aviso, confirmación) */
+  .animate-apple-view {
+    animation: appleViewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-dynamic-island {
+    animation: dynamicIslandPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-seal {
+    animation: sealPress 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Escalonados y brillos ambientales retirados: quedan como no-op por compatibilidad */
+  .animate-card-1,
+  .animate-card-2,
+  .animate-card-3,
+  .animate-card-4,
+  .animate-float-slow {
+    animation: none;
+  }
+
+  .animate-ambient-glow {
+    display: none;
+  }
+
+  .spring-interactive {
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease,
+      border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+  }
+
+  .spring-interactive:active {
+    transform: scale(0.98);
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Pin del mapa: cae con rebote; el pulso marca la ubicación del GPS */
+@keyframes ffPinDrop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 22px));
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% + 3px));
+  }
+  100% {
+    transform: translate(-50%, -100%);
+  }
+}
+
+@keyframes ffPinPulse {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+
+.ff-pin-drop {
+  animation: ffPinDrop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ff-pin-pulse {
+  background: rgba(224, 49, 79, 0.45);
+  animation: ffPinPulse 2s cubic-bezier(0.22, 1, 0.36, 1) 0.4s infinite;
+}
+
+@keyframes ffPinDropY {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.ff-pin-drop-y {
+  animation: ffPinDropY 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+
+.ff-leaflet-pin {
+  background: none !important;
+  border: none !important;
+}
+
+/* Mapa de ubicación: teselas OSM en escala de grises para no romper la paleta sobria */
+.ff-map-light .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.95) brightness(1.04);
+}
+
+.ff-map-dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) contrast(0.9) brightness(0.85);
+}
+
+.ff-map .leaflet-control-attribution {
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 10px;
+  border-radius: 999px 0 0 0;
+  padding: 0 8px;
+}
+
+.ff-map .leaflet-control-attribution a {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@layer base {
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (forced-colors: active) {
+  .bg-rose-card,
+  .ff-hero-prism,
+  .ff-hero-admin,
+  .ff-tile-emerald,
+  .ff-tile-coral,
+  .ff-tile-violet,
+  .ff-tile-amber {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

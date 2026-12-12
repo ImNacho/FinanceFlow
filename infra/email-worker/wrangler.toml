@@ -1,0 +1,9 @@
+name = "financeflow-email-inbound"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+# URL pública de FinanceFlow (HTTPS), sin barra final
+FINANCEFLOW_URL = "https://tu-dominio-de-financeflow.com"
+
+# Secreto compartido: npx wrangler secret put INBOUND_EMAIL_SECRET
