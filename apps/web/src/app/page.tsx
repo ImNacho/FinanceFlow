@@ -5,6 +5,7 @@ import {
   addCivilDays,
   applyDebtPayment,
   assignDedupeHashes,
+  buildMonthlyNetWorthHistory,
   buildPrestacionesSocialesTemplates,
   buildTransferEntries,
   calculateAccountBalance,
@@ -44,6 +45,7 @@ import {
   type CoreTransaction,
   type DebtItem,
   type NormalizedTxn,
+  type ParsedPdfStatementRow,
   type RecurringPayment,
   type WorkIncomeProfile,
 } from '@financeflow/core';
@@ -110,6 +112,10 @@ import { ProCheckoutModal } from '@/components/subscription/pro-checkout-modal';
 import { ProUpsellBanner } from '@/components/subscription/pro-upsell-banner';
 import { FinancialPlanningHub } from '@/components/planning/financial-planning-hub';
 import { SmartAlertsStrip } from '@/components/planning/unusual-spending-alerts';
+import { BalanceReconcileCard } from '@/components/planning/balance-reconcile-card';
+import { NetWorthHistoryChart } from '@/components/insights/net-worth-history-chart';
+import { FinanceAssistantCard } from '@/components/insights/finance-assistant-card';
+import { PdfStatementImporter } from '@/components/imports/pdf-statement-importer';
 import {
   loadUserCustomBanks,
   SmartNotificationsAndBanksHub,
@@ -1257,6 +1263,70 @@ export default function FinanceFlowApp() {
     () => detectCategorySpendingSpikes(transactions, currentMonthKey, categoryNameMap),
     [transactions, currentMonthKey, categoryNameMap],
   );
+
+  const monthlyNetWorthHistory = useMemo(
+    () => buildMonthlyNetWorthHistory(accounts, transactions, todayBogota, 6),
+    [accounts, transactions, todayBogota],
+  );
+
+  const handleReconcileAccount = (accountId: string, deltaMinor: number, accountName: string) => {
+    if (deltaMinor === 0) return;
+    const txnId = crypto.randomUUID();
+    const isPositive = deltaMinor > 0;
+    const txn: CoreTransaction = {
+      id: txnId,
+      bookedOn: todayBogota,
+      kind: isPositive ? 'income' : 'expense',
+      description: `Ajuste de saldo (${accountName})`,
+      categoryId: isPositive ? SYSTEM_CATEGORY_IDS.OTROS_INGRESOS : SYSTEM_CATEGORY_IDS.OTROS_GASTOS,
+      entries: [
+        {
+          id: crypto.randomUUID(),
+          transactionId: txnId,
+          accountId,
+          amountMinor: deltaMinor,
+        },
+      ],
+    };
+    setTransactions((prev) => [txn, ...prev]);
+    setBanner({
+      type: 'success',
+      text: `Saldo de ${accountName} cuadrado con el banco (${formatCOP(deltaMinor, { explicitSign: true })}).`,
+    });
+  };
+
+  const handleImportPdfRows = (accountId: string, rows: ParsedPdfStatementRow[]) => {
+    const imported: CoreTransaction[] = rows.map((r) => {
+      const txnId = crypto.randomUUID();
+      const isIncome = r.amountMinor > 0;
+      const cls = classifyTransaction({
+        description: r.description,
+        userRules: [],
+      });
+      return {
+        id: txnId,
+        bookedOn: r.bookedOn,
+        kind: isIncome ? 'income' : 'expense',
+        description: r.description,
+        categoryId:
+          cls.categoryId ??
+          (isIncome ? SYSTEM_CATEGORY_IDS.OTROS_INGRESOS : SYSTEM_CATEGORY_IDS.OTROS_GASTOS),
+        entries: [
+          {
+            id: crypto.randomUUID(),
+            transactionId: txnId,
+            accountId,
+            amountMinor: r.amountMinor,
+          },
+        ],
+      };
+    });
+    setTransactions((prev) => [...imported, ...prev]);
+    setBanner({
+      type: 'success',
+      text: `¡${imported.length} movimiento(s) importado(s) desde tu extracto PDF!`,
+    });
+  };
 
   const handleAddRecurring = (item: Omit<RecurringPayment, 'id' | 'lastPaidMonth' | 'active'>) => {
     setRecurringPayments((prev) => [
@@ -2493,6 +2563,29 @@ export default function FinanceFlowApp() {
                   })}
               </div>
             </section>
+            {/* FILA 5 BENTO (12 cols): Patrimonio mes a mes (6) + Asistente conversacional & IA privada (6) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-6">
+                <NetWorthHistoryChart
+                  points={monthlyNetWorthHistory}
+                  hideBalances={Boolean(currentUser.hideBalances)}
+                />
+              </div>
+              <div className="lg:col-span-6">
+                <FinanceAssistantCard
+                  context={{
+                    todayIso: todayBogota,
+                    availableToSpendMinor,
+                    netWorthMinor: netWorth.netWorthMinor,
+                    nextPaydayIso: nextPayday,
+                    transactions,
+                    categories: SYSTEM_CATEGORIES,
+                    recurringPayments,
+                    debts,
+                  }}
+                />
+              </div>
+            </div>
           </div>
         )}
 
@@ -2814,6 +2907,17 @@ export default function FinanceFlowApp() {
         ================================================================== */}
         {activeTab === 'accounts' && (
           <div className="space-y-5">
+            {/* Conciliación rápida de saldo con el banco */}
+            <BalanceReconcileCard
+              accounts={accounts
+                .filter((a) => !a.deletedAt)
+                .map((account) => ({
+                  account,
+                  currentBalanceMinor: calculateAccountBalance(account, transactions),
+                }))}
+              onReconcile={handleReconcileAccount}
+            />
+
             <div className="flex flex-wrap items-end justify-between gap-3 px-1">
               <p className="text-[14px] text-zinc-500 dark:text-zinc-400">
                 Toca una cuenta para registrar un movimiento en ella.
@@ -3257,6 +3361,7 @@ export default function FinanceFlowApp() {
         {activeTab === 'import' && (
           <>
             {isPremiumUser ? (
+            <div className="space-y-5">
               <section className="rounded-3xl bg-rose-card border border-rose-subtle p-5 sm:p-7 space-y-5">
                 <div>
                   <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
@@ -3371,6 +3476,14 @@ export default function FinanceFlowApp() {
                   </ul>
                 )}
               </section>
+              <div className="mt-5">
+                <PdfStatementImporter
+                  accounts={accounts.filter((a) => !a.deletedAt)}
+                  fallbackYear={Number(todayBogota.slice(0, 4)) || 2026}
+                  onImportRows={handleImportPdfRows}
+                />
+              </div>
+            </div>
             ) : (
               <ProUpsellBanner
                 title="Trae tus movimientos desde el banco en segundos"
