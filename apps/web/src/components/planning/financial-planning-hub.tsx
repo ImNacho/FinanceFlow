@@ -21,6 +21,7 @@ import {
   type RecurringPayment,
   type UpcomingRecurringPayment,
 } from '@financeflow/core';
+import { ProUpsellBanner } from '@/components/subscription/pro-upsell-banner';
 
 type PlanningTab = 'recurring' | 'budgets' | 'debts';
 
@@ -38,6 +39,8 @@ export interface FinancialPlanningHubProps {
   onAddDebt: (debt: Omit<DebtItem, 'id' | 'paidAmountMinor' | 'installmentsPaid' | 'payments' | 'settled'>) => void;
   onRecordDebtPayment: (debtId: string, amountMinor: number, recordInLedger: boolean) => void;
   onDeleteDebt: (debtId: string) => void;
+  isPremiumUser?: boolean;
+  onOpenProCheckout?: () => void;
 }
 
 /**
@@ -60,6 +63,8 @@ export function FinancialPlanningHub({
   onAddDebt,
   onRecordDebtPayment,
   onDeleteDebt,
+  isPremiumUser = true,
+  onOpenProCheckout,
 }: FinancialPlanningHubProps) {
   const baseId = useId();
   const [activeTab, setActiveTab] = useState<PlanningTab>('recurring');
@@ -349,37 +354,50 @@ export function FinancialPlanningHub({
           aria-labelledby={`${baseId}-tab-budgets`}
           className="space-y-5 animate-apple-view"
         >
-          <form onSubmit={handleCreateBudget} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-2xl surface-sunken border border-hairline">
-            <select
-              value={budgetCatId}
-              onChange={(e) => setBudgetCatId(e.target.value)}
-              aria-label="Categoría para presupuestar"
-              className="ff-select sm:col-span-5 min-h-[44px] px-3 text-sm"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              inputMode="numeric"
-              required
-              value={budgetAmount}
-              onChange={(e) => setBudgetAmount(e.target.value)}
-              placeholder="Tope mensual (ej. 400.000)"
-              aria-label="Tope mensual en pesos"
-              className="sm:col-span-4 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-hairline text-sm font-mono font-semibold text-zinc-950 dark:text-zinc-50"
-            />
-            <button
-              type="submit"
-              className="spring-interactive sm:col-span-3 min-h-[44px] px-4 rounded-xl bg-brand-red text-white shadow-brand-red text-xs font-bold inline-flex items-center justify-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Guardar tope</span>
-            </button>
-          </form>
+          {isPremiumUser || budgetEvaluations.length < 1 ? (
+            <form onSubmit={handleCreateBudget} className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-2xl surface-sunken border border-hairline">
+              <select
+                value={budgetCatId}
+                onChange={(e) => setBudgetCatId(e.target.value)}
+                aria-label="Categoría para presupuestar"
+                className="ff-select sm:col-span-5 min-h-[44px] px-3 text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                value={budgetAmount}
+                onChange={(e) => setBudgetAmount(e.target.value)}
+                placeholder="Tope mensual (ej. 400.000)"
+                aria-label="Tope mensual en pesos"
+                className="sm:col-span-4 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-hairline text-sm font-mono font-semibold text-zinc-950 dark:text-zinc-50"
+              />
+              <button
+                type="submit"
+                className="spring-interactive sm:col-span-3 min-h-[44px] px-4 rounded-xl bg-brand-red text-white shadow-brand-red text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Guardar tope</span>
+              </button>
+            </form>
+          ) : (
+            onOpenProCheckout && (
+              <ProUpsellBanner
+                compact
+                title="Presupuestos ilimitados por categoría"
+                description="En el plan gratuito puedes controlar 1 categoría. Con Pro controla Restaurantes, Transporte, Mercado y todas las demás con alertas automáticas."
+                highlights={['Topes ilimitados', 'Alertas al 75% y 100%', 'Control visual mensual']}
+                ctaLabel="Desbloquear Presupuestos Pro"
+                onOpenCheckout={onOpenProCheckout}
+              />
+            )
+          )}
 
           {budgetEvaluations.length === 0 ? (
             <p className="text-sm text-zinc-600 dark:text-zinc-400 text-center py-6">

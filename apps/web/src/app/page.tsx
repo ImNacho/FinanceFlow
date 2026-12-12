@@ -2073,6 +2073,34 @@ export default function FinanceFlowApp() {
               </section>
             </div>
 
+            {/* FILA 1.2: Accesos Directos a Planificación, Conciliación e Importador PDF */}
+            <nav aria-label="Accesos rápidos de herramientas" className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('payday')}
+                className="spring-interactive min-h-[40px] px-3.5 rounded-full bg-rose-card border border-rose-subtle text-xs font-bold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5 hover:border-rose-400"
+              >
+                <Calendar className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+                <span>Pagos fijos, Presupuestos y Deudas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('accounts')}
+                className="spring-interactive min-h-[40px] px-3.5 rounded-full bg-rose-card border border-rose-subtle text-xs font-bold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5 hover:border-emerald-400"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                <span>Cuadrar saldo con el banco</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('import')}
+                className="spring-interactive min-h-[40px] px-3.5 rounded-full bg-rose-card border border-rose-subtle text-xs font-bold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5 hover:border-violet-400"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-violet-500" aria-hidden="true" />
+                <span>Importar PDF / CSV</span>
+              </button>
+            </nav>
+
             {/* FILA 1.5: Avisos Proactivos (Pagos fijos por vencer, Presupuestos ≥ 75% y Gastos inusuales) */}
             <SmartAlertsStrip
               upcomingPayments={upcomingRecurringPayments}
@@ -2414,27 +2442,49 @@ export default function FinanceFlowApp() {
                   })}
               </div>
             </section>
-            {/* FILA 5 BENTO (12 cols): Patrimonio mes a mes (6) + Asistente conversacional & IA privada (6) */}
+            {/* FILA 5 BENTO (12 cols): Patrimonio mes a mes (Pro) + Asistente conversacional & IA privada (Pro) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-6">
-                <NetWorthHistoryChart
-                  points={monthlyNetWorthHistory}
-                  hideBalances={Boolean(currentUser.hideBalances)}
-                />
+                {isPremiumUser ? (
+                  <NetWorthHistoryChart
+                    points={monthlyNetWorthHistory}
+                    hideBalances={Boolean(currentUser.hideBalances)}
+                  />
+                ) : (
+                  <ProUpsellBanner
+                    compact
+                    title="Mira crecer tu patrimonio mes a mes"
+                    description="Visualiza la gráfica histórica de tus cuentas y patrimonio neto de los últimos 6 meses para saber si estás avanzando."
+                    highlights={['Gráfica histórica 6 meses', 'Variación neta en COP', 'Resumen mes a mes']}
+                    ctaLabel="Desbloquear Patrimonio Pro"
+                    onOpenCheckout={() => setShowProCheckoutModal(true)}
+                  />
+                )}
               </div>
               <div className="lg:col-span-6">
-                <FinanceAssistantCard
-                  context={{
-                    todayIso: todayBogota,
-                    availableToSpendMinor,
-                    netWorthMinor: netWorth.netWorthMinor,
-                    nextPaydayIso: nextPayday,
-                    transactions,
-                    categories: SYSTEM_CATEGORIES,
-                    recurringPayments,
-                    debts,
-                  }}
-                />
+                {isPremiumUser ? (
+                  <FinanceAssistantCard
+                    context={{
+                      todayIso: todayBogota,
+                      availableToSpendMinor,
+                      netWorthMinor: netWorth.netWorthMinor,
+                      nextPaydayIso: nextPayday,
+                      transactions,
+                      categories: SYSTEM_CATEGORIES,
+                      recurringPayments,
+                      debts,
+                    }}
+                  />
+                ) : (
+                  <ProUpsellBanner
+                    compact
+                    title="Pregúntale a tus finanzas en español"
+                    description="Consulta «¿cuánto gasté en comida este mes?» o «¿cuánto debo?» y activa la sugerencia inteligente de categorías sin enviar números de cuenta."
+                    highlights={['Asistente conversacional', 'IA de categorías privada', '100% en tu dispositivo']}
+                    ctaLabel="Desbloquear Asistente Pro"
+                    onOpenCheckout={() => setShowProCheckoutModal(true)}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -2930,6 +2980,8 @@ export default function FinanceFlowApp() {
               onAddDebt={handleAddDebt}
               onRecordDebtPayment={handleRecordDebtPayment}
               onDeleteDebt={handleDeleteDebt}
+              isPremiumUser={isPremiumUser}
+              onOpenProCheckout={() => setShowProCheckoutModal(true)}
             />
 
             {/* 4. Configuración del salario */}

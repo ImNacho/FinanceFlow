@@ -58,28 +58,33 @@ const PLANS: PlanOption[] = [
 const PRO_BENEFITS = [
   {
     icon: Target,
-    title: '¿Me alcanza?',
-    description: 'Antes de comprar, te decimos si te alcanza hasta tu quincena.',
+    title: '¿Me alcanza? + Pagos fijos',
+    description: 'Antes de comprar, descontamos tus pagos fijos pendientes hasta tu quincena.',
   },
   {
     icon: FileSpreadsheet,
-    title: 'Importar extractos',
-    description: 'Sube el extracto de tu banco y registramos todo sin repetir movimientos.',
+    title: 'Extractos CSV y PDF con clave',
+    description: 'Sube extractos de tu banco (incluso PDFs con contraseña) sin salir de tu equipo.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Asistente e IA de categorías',
+    description: 'Pregunta «¿cuánto gasté en comida?» y clasifica comercios sin enviar cuentas.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Patrimonio mes a mes',
+    description: 'Gráfica histórica de tu patrimonio neto y cálculo de meses de respaldo.',
   },
   {
     icon: Zap,
-    title: 'Prima y cesantías',
-    description: 'Te calculamos cuánto te llega y cuándo.',
+    title: 'Prima, cesantías y presupuestos',
+    description: 'Cálculo exacto en Colombia + presupuestos ilimitados por categoría.',
   },
   {
     icon: Crown,
     title: 'Metas sin límite',
-    description: 'Crea todas las metas de ahorro que quieras.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Tu respaldo',
-    description: 'Cuántos meses te alcanzaría tu dinero si dejaras de recibir ingresos (estimación).',
+    description: 'Crea todas las metas de ahorro y bolsillos reservados que quieras.',
   },
 ];
 
