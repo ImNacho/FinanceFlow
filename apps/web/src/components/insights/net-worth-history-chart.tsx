@@ -7,6 +7,7 @@ import { formatCOP, type MonthlyNetWorthPoint } from '@financeflow/core';
 export interface NetWorthHistoryChartProps {
   points: MonthlyNetWorthPoint[];
   hideBalances?: boolean;
+  embedded?: boolean;
 }
 
 /**
@@ -14,7 +15,11 @@ export interface NetWorthHistoryChartProps {
  * - Área degradada Aurora Prism + puntos interactivos.
  * - Incluye tabla/lista `<dl>` accesible con cifras tabulares `font-mono`.
  */
-export function NetWorthHistoryChart({ points, hideBalances = false }: NetWorthHistoryChartProps) {
+export function NetWorthHistoryChart({
+  points,
+  hideBalances = false,
+  embedded = false,
+}: NetWorthHistoryChartProps) {
   const gradId = useId();
   if (points.length === 0) return null;
 
@@ -49,16 +54,28 @@ export function NetWorthHistoryChart({ points, hideBalances = false }: NetWorthH
   const areaPath = `${linePath} L ${coords[coords.length - 1]!.x.toFixed(1)} ${height - padY} L ${coords[0]!.x.toFixed(1)} ${height - padY} Z`;
 
   return (
-    <section className="rounded-[32px] bg-rose-card border border-rose-subtle p-6 space-y-4">
+    <section
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'rounded-[32px] bg-rose-card border border-rose-subtle p-6 space-y-4'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Patrimonio en el tiempo
-          </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Evolución de tus cuentas mes a mes (últimos {points.length} meses)
+        {!embedded ? (
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+              Patrimonio en el tiempo
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Evolución de tus cuentas mes a mes (últimos {points.length} meses)
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            Variación en los últimos {points.length} meses
           </p>
-        </div>
+        )}
 
         <div
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold border ${

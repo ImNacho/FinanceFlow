@@ -2449,6 +2449,7 @@ export default function FinanceFlowApp() {
                   <div className="pt-3">
                     {isPremiumUser ? (
                       <NetWorthHistoryChart
+                        embedded
                         points={monthlyNetWorthHistory}
                         hideBalances={Boolean(currentUser.hideBalances)}
                       />
@@ -2475,6 +2476,7 @@ export default function FinanceFlowApp() {
                   <div className="pt-3">
                     {isPremiumUser ? (
                       <FinanceAssistantCard
+                        embedded
                         context={{
                           todayIso: todayBogota,
                           availableToSpendMinor,
@@ -2720,6 +2722,7 @@ export default function FinanceFlowApp() {
             >
               <div className="pt-3">
                 <BalanceReconcileCard
+                  embedded
                   accounts={accounts
                     .filter((a) => !a.deletedAt)
                     .map((account) => ({

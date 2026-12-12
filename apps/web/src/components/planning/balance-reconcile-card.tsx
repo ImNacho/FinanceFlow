@@ -12,12 +12,17 @@ import {
 export interface BalanceReconcileCardProps {
   accounts: Array<{ account: CoreAccount; currentBalanceMinor: number }>;
   onReconcile: (accountId: string, deltaMinor: number, accountName: string) => void;
+  embedded?: boolean;
 }
 
 /**
  * Asistente rápido para confirmar que el saldo en FinanceFlow cuadra al peso con el banco.
  */
-export function BalanceReconcileCard({ accounts, onReconcile }: BalanceReconcileCardProps) {
+export function BalanceReconcileCard({
+  accounts,
+  onReconcile,
+  embedded = false,
+}: BalanceReconcileCardProps) {
   const [selectedId, setSelectedId] = useState(accounts[0]?.account.id ?? '');
   const [realBalanceInput, setRealBalanceInput] = useState('');
 
@@ -31,18 +36,26 @@ export function BalanceReconcileCard({ accounts, onReconcile }: BalanceReconcile
       : null;
 
   return (
-    <section className="rounded-[28px] bg-rose-card border border-rose-subtle p-5 sm:p-6 space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
-            <Scale className="h-4 w-4 text-emerald-500" aria-hidden="true" />
-            <span>¿Tu saldo cuadra con el banco?</span>
-          </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-            Escribe el saldo real que ves en tu app bancaria y ajustamos la diferencia en 1 clic.
-          </p>
+    <section
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'rounded-[28px] bg-rose-card border border-rose-subtle p-5 sm:p-6 space-y-4'
+      }
+    >
+      {!embedded && (
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+              <Scale className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+              <span>¿Tu saldo cuadra con el banco?</span>
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
+              Escribe el saldo real que ves en tu app bancaria y ajustamos la diferencia en 1 clic.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
         <label className="sm:col-span-4 space-y-1">

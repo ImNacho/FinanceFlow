@@ -12,6 +12,7 @@ import {
 
 export interface FinanceAssistantCardProps {
   context: AssistantContext;
+  embedded?: boolean;
 }
 
 const QUICK_PROMPTS = [
@@ -28,7 +29,7 @@ const QUICK_PROMPTS = [
  * - Procesa preguntas localmente sobre tus datos (cero envío de números de cuenta).
  * - Sugeridor de categoría activable solo con consentimiento explícito del usuario.
  */
-export function FinanceAssistantCard({ context }: FinanceAssistantCardProps) {
+export function FinanceAssistantCard({ context, embedded = false }: FinanceAssistantCardProps) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
   const [aiConsent, setAiConsent] = useState(false);
@@ -44,22 +45,30 @@ export function FinanceAssistantCard({ context }: FinanceAssistantCardProps) {
   const suggestion = aiConsent ? suggestCategoryWithPrivacy(sampleMerchant, true) : null;
 
   return (
-    <section className="rounded-[32px] bg-rose-card border border-rose-subtle p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-violet-500" aria-hidden="true" />
-            <span>Pregúntale a tus finanzas</span>
-          </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Respuestas al instante usando solo tus movimientos, sin compartir números de cuenta.
-          </p>
+    <section
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'rounded-[32px] bg-rose-card border border-rose-subtle p-6 space-y-5'
+      }
+    >
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+              <MessageCircle className="h-4 w-4 text-violet-500" aria-hidden="true" />
+              <span>Pregúntale a tus finanzas</span>
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Respuestas al instante usando solo tus movimientos, sin compartir números de cuenta.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[10px] font-bold">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            100% privado
+          </span>
         </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[10px] font-bold">
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          100% privado
-        </span>
-      </div>
+      )}
 
       {/* Preguntas rápidas */}
       <div className="flex flex-wrap gap-2">
