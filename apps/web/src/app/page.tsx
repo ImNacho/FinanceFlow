@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addCivilDays,
+  applyDebtPayment,
   assignDedupeHashes,
   buildPrestacionesSocialesTemplates,
   buildTransferEntries,
@@ -16,8 +17,11 @@ import {
   checkGmfExemptionStatus,
   classifyTransaction,
   computeDedupeHash,
+  computeUpcomingRecurringPayments,
+  detectCategorySpendingSpikes,
   detectOwnTransferPairs,
   evaluateCanAfford,
+  evaluateCategoryBudgets,
   exportTransactionsToCsv,
   findManualMergeCandidate,
   formatColombiaDate,
@@ -32,11 +36,15 @@ import {
   normalizeMerchant,
   parseCOPInput,
   pesosToMinor,
+  sumPendingRecurringBeforeDate,
   SYSTEM_CATEGORY_IDS,
   type BusinessDayAdjustment,
+  type CategoryBudget,
   type CoreAccount,
   type CoreTransaction,
+  type DebtItem,
   type NormalizedTxn,
+  type RecurringPayment,
   type WorkIncomeProfile,
 } from '@financeflow/core';
 import {
@@ -100,6 +108,8 @@ import {
 } from '@/lib/shortcut-inbox';
 import { ProCheckoutModal } from '@/components/subscription/pro-checkout-modal';
 import { ProUpsellBanner } from '@/components/subscription/pro-upsell-banner';
+import { FinancialPlanningHub } from '@/components/planning/financial-planning-hub';
+import { SmartAlertsStrip } from '@/components/planning/unusual-spending-alerts';
 import {
   loadUserCustomBanks,
   SmartNotificationsAndBanksHub,
@@ -294,6 +304,9 @@ export default function FinanceFlowApp() {
   const [savedProfiles, setSavedProfiles] = useState<FinanceUser[]>([]);
   const [needsOnboarding, setNeedsOnboarding] = useState<boolean>(false);
   const [showProCheckoutModal, setShowProCheckoutModal] = useState<boolean>(false);
+  const [recurringPayments, setRecurringPayments] = useState<RecurringPayment[]>([]);
+  const [categoryBudgets, setCategoryBudgets] = useState<CategoryBudget[]>([]);
+  const [debts, setDebts] = useState<DebtItem[]>([]);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error' | 'info'; text: string; durationMs?: number } | null>(
     null,
@@ -585,6 +598,9 @@ export default function FinanceFlowApp() {
       if (Array.isArray(parsed.accounts)) setAccounts(parsed.accounts as CoreAccount[]);
       if (Array.isArray(parsed.transactions)) setTransactions(parsed.transactions as CoreTransaction[]);
       if (Array.isArray(parsed.goals)) setGoals(parsed.goals as typeof goals);
+      if (Array.isArray(parsed.recurringPayments)) setRecurringPayments(parsed.recurringPayments as RecurringPayment[]);
+      if (Array.isArray(parsed.categoryBudgets)) setCategoryBudgets(parsed.categoryBudgets as CategoryBudget[]);
+      if (Array.isArray(parsed.debts)) setDebts(parsed.debts as DebtItem[]);
       if (parsed.paydayConfig) setPaydayConfig(parsed.paydayConfig as PaydayConfig);
       if (parsed.workIncomeProfile) {
         setWorkIncomeProfile(parsed.workIncomeProfile as WorkIncomeProfile);
@@ -661,7 +677,16 @@ export default function FinanceFlowApp() {
   useEffect(() => {
     if (!currentUser || needsOnboarding) return;
     const userStorageKey = `${STORAGE_KEY}_user_${currentUser.id}`;
-    const vaultPayload = { accounts, transactions, goals, paydayConfig, workIncomeProfile };
+    const vaultPayload = {
+      accounts,
+      transactions,
+      goals,
+      paydayConfig,
+      workIncomeProfile,
+      recurringPayments,
+      categoryBudgets,
+      debts,
+    };
     try {
       window.localStorage.setItem(userStorageKey, JSON.stringify(vaultPayload));
     } catch {
@@ -679,7 +704,7 @@ export default function FinanceFlowApp() {
     }, 450);
 
     return () => window.clearTimeout(timer);
-  }, [currentUser, needsOnboarding, accounts, transactions, goals, paydayConfig, workIncomeProfile]);
+  }, [currentUser, needsOnboarding, accounts, transactions, goals, paydayConfig, workIncomeProfile, recurringPayments, categoryBudgets, debts]);
 
   // Valores recientes para el manejador SSE sin reabrir la conexión en cada cambio
   const shortcutContextRef = useRef({ autoRecordNotifs, accounts, transactions });
@@ -1206,12 +1231,169 @@ export default function FinanceFlowApp() {
     }
   };
 
+  const currentMonthKey = todayBogota.slice(0, 7);
+  const categoryNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const c of SYSTEM_CATEGORIES) map[c.id] = c.name;
+    return map;
+  }, []);
+
+  const upcomingRecurringPayments = useMemo(
+    () => computeUpcomingRecurringPayments(recurringPayments, todayBogota),
+    [recurringPayments, todayBogota],
+  );
+
+  const pendingRecurringBeforePaydayMinor = useMemo(
+    () => sumPendingRecurringBeforeDate(recurringPayments, todayBogota, nextPayday),
+    [recurringPayments, todayBogota, nextPayday],
+  );
+
+  const categoryBudgetEvaluations = useMemo(
+    () => evaluateCategoryBudgets(categoryBudgets, transactions, currentMonthKey),
+    [categoryBudgets, transactions, currentMonthKey],
+  );
+
+  const categorySpendingSpikes = useMemo(
+    () => detectCategorySpendingSpikes(transactions, currentMonthKey, categoryNameMap),
+    [transactions, currentMonthKey, categoryNameMap],
+  );
+
+  const handleAddRecurring = (item: Omit<RecurringPayment, 'id' | 'lastPaidMonth' | 'active'>) => {
+    setRecurringPayments((prev) => [
+      ...prev,
+      { ...item, id: crypto.randomUUID(), lastPaidMonth: null, active: true },
+    ]);
+    setBanner({ type: 'success', text: `Pago fijo «${item.name}» guardado.` });
+  };
+
+  const handlePayRecurring = (paymentId: string) => {
+    const target = recurringPayments.find((p) => p.id === paymentId);
+    if (!target) return;
+    const accId = target.accountId || accounts.find((a) => !a.deletedAt)?.id || '';
+    if (accId) {
+      const txnId = crypto.randomUUID();
+      const txn: CoreTransaction = {
+        id: txnId,
+        bookedOn: todayBogota,
+        kind: 'expense',
+        description: `Pago fijo: ${target.name}`,
+        categoryId: target.categoryId || SYSTEM_CATEGORY_IDS.OTROS_GASTOS,
+        entries: [
+          {
+            id: crypto.randomUUID(),
+            transactionId: txnId,
+            accountId: accId,
+            amountMinor: -target.amountMinor,
+          },
+        ],
+      };
+      setTransactions((prev) => [txn, ...prev]);
+    }
+    setRecurringPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, lastPaidMonth: currentMonthKey } : p)),
+    );
+    setBanner({
+      type: 'success',
+      text: `«${target.name}» (${formatCOP(target.amountMinor)}) marcado como pagado y registrado.`,
+    });
+  };
+
+  const handleDeleteRecurring = (paymentId: string) => {
+    setRecurringPayments((prev) => prev.filter((p) => p.id !== paymentId));
+    setBanner({ type: 'info', text: 'Pago fijo eliminado.' });
+  };
+
+  const handleSaveBudget = (budget: CategoryBudget) => {
+    setCategoryBudgets((prev) => {
+      const exists = prev.some((b) => b.categoryId === budget.categoryId);
+      return exists
+        ? prev.map((b) => (b.categoryId === budget.categoryId ? budget : b))
+        : [...prev, budget];
+    });
+    setBanner({
+      type: 'success',
+      text: `Presupuesto de ${budget.categoryName} fijado en ${formatCOP(budget.monthlyLimitMinor)}/mes.`,
+    });
+  };
+
+  const handleDeleteBudget = (categoryId: string) => {
+    setCategoryBudgets((prev) => prev.filter((b) => b.categoryId !== categoryId));
+  };
+
+  const handleAddDebt = (
+    debt: Omit<DebtItem, 'id' | 'paidAmountMinor' | 'installmentsPaid' | 'payments' | 'settled'>,
+  ) => {
+    setDebts((prev) => [
+      {
+        ...debt,
+        id: crypto.randomUUID(),
+        paidAmountMinor: 0,
+        installmentsPaid: 0,
+        payments: [],
+        settled: false,
+      },
+      ...prev,
+    ]);
+    setBanner({ type: 'success', text: `Deuda con ${debt.counterparty} registrada.` });
+  };
+
+  const handleRecordDebtPayment = (debtId: string, amountMinor: number, recordInLedger: boolean) => {
+    const target = debts.find((d) => d.id === debtId);
+    if (!target || amountMinor <= 0) return;
+    setDebts((prev) =>
+      prev.map((d) =>
+        d.id === debtId
+          ? applyDebtPayment(d, {
+              id: crypto.randomUUID(),
+              date: todayBogota,
+              amountMinor,
+            })
+          : d,
+      ),
+    );
+    if (recordInLedger) {
+      const accId = accounts.find((a) => !a.deletedAt && !a.isReserved)?.id || accounts[0]?.id || '';
+      if (accId) {
+        const isIOwe = target.direction === 'i_owe';
+        const txnId = crypto.randomUUID();
+        const txn: CoreTransaction = {
+          id: txnId,
+          bookedOn: todayBogota,
+          kind: isIOwe ? 'expense' : 'income',
+          description: isIOwe
+            ? `Abono deuda a ${target.counterparty}`
+            : `Abono recibido de ${target.counterparty}`,
+          categoryId: isIOwe ? SYSTEM_CATEGORY_IDS.OTROS_GASTOS : SYSTEM_CATEGORY_IDS.HONORARIOS,
+          entries: [
+            {
+              id: crypto.randomUUID(),
+              transactionId: txnId,
+              accountId: accId,
+              amountMinor: isIOwe ? -amountMinor : amountMinor,
+            },
+          ],
+        };
+        setTransactions((prev) => [txn, ...prev]);
+      }
+    }
+    setBanner({
+      type: 'success',
+      text: `Abono de ${formatCOP(amountMinor)} registrado para ${target.counterparty}.`,
+    });
+  };
+
+  const handleDeleteDebt = (debtId: string) => {
+    setDebts((prev) => prev.filter((d) => d.id !== debtId));
+    setBanner({ type: 'info', text: 'Registro de deuda eliminado.' });
+  };
+
   const [canAffordInput, setCanAffordInput] = useState('350.000');
   const canAffordEvaluation = useMemo(() => {
     try {
       const amount = parseCOPInput(canAffordInput || '0');
+      const netAvailableAfterPending = Math.max(0, availableToSpendMinor - pendingRecurringBeforePaydayMinor);
       return evaluateCanAfford({
-        availableToSpendMinor: availableToSpendMinor,
+        availableToSpendMinor: netAvailableAfterPending,
         purchaseAmountMinor: amount,
         monthlyIncomeMinor: Math.max(periodTotals.incomeMinor, paydayConfig.amountMinor),
         todayStr: todayBogota,
@@ -1223,6 +1405,7 @@ export default function FinanceFlowApp() {
   }, [
     canAffordInput,
     availableToSpendMinor,
+    pendingRecurringBeforePaydayMinor,
     periodTotals.incomeMinor,
     paydayConfig.amountMinor,
     todayBogota,
@@ -1969,6 +2152,15 @@ export default function FinanceFlowApp() {
               </section>
             </div>
 
+            {/* FILA 1.5: Avisos Proactivos (Pagos fijos por vencer, Presupuestos ≥ 75% y Gastos inusuales) */}
+            <SmartAlertsStrip
+              upcomingPayments={upcomingRecurringPayments}
+              budgetAlerts={categoryBudgetEvaluations}
+              spendingSpikes={categorySpendingSpikes}
+              onPayRecurring={handlePayRecurring}
+              onOpenPlanning={() => setActiveTab('payday')}
+            />
+
             {/* FILA 2: 3 Tarjetas KPI Cromáticas con Barras de Progreso */}
             <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="ff-tile-emerald ff-bento-hover rounded-3xl p-5 space-y-3">
@@ -2204,7 +2396,9 @@ export default function FinanceFlowApp() {
                   {isPremiumUser ? (
                     <>
                       <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                        Escribe cuánto cuesta algo y te decimos si puedes comprarlo antes de tu quincena.
+                        Descontamos tus pagos fijos pendientes antes de tu quincena (
+                        <span className="font-mono font-semibold">{formatCOP(pendingRecurringBeforePaydayMinor)}</span>
+                        ) para darte una respuesta real.
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-3">
                         <label className="relative flex-1 min-w-[180px]">
@@ -3006,7 +3200,24 @@ export default function FinanceFlowApp() {
               )}
             </section>
 
-            {/* 3. Configuración del salario */}
+            {/* 3. Planificación Mensual: Pagos Fijos, Presupuestos por Categoría y Deudas */}
+            <FinancialPlanningHub
+              accounts={accounts.filter((a) => !a.deletedAt)}
+              categories={SYSTEM_CATEGORIES}
+              upcomingRecurring={upcomingRecurringPayments}
+              budgetEvaluations={categoryBudgetEvaluations}
+              debts={debts}
+              onAddRecurring={handleAddRecurring}
+              onPayRecurring={handlePayRecurring}
+              onDeleteRecurring={handleDeleteRecurring}
+              onSaveBudget={handleSaveBudget}
+              onDeleteBudget={handleDeleteBudget}
+              onAddDebt={handleAddDebt}
+              onRecordDebtPayment={handleRecordDebtPayment}
+              onDeleteDebt={handleDeleteDebt}
+            />
+
+            {/* 4. Configuración del salario */}
             <WorkIncomeManager
               initialProfile={workIncomeProfile}
               accounts={accounts}
