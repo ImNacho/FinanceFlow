@@ -85,6 +85,7 @@ import {
 } from '@/components/ui/visual-components';
 import { AppleFloatingDock, AppleFloatingHeader } from '@/components/ui/app-chrome';
 import { AccessibleModal } from '@/components/ui/accessible-modal';
+import { CollapsibleSection } from '@/components/ui/collapsible-section';
 import {
   AuthScreen,
   GoogleLogoSvg,
@@ -2329,27 +2330,21 @@ export default function FinanceFlowApp() {
                   )}
                 </section>
 
-                {/* Simulador ¿Me alcanza? integrado en el Bento */}
-                <section className="rounded-[28px] bg-rose-card border border-rose-subtle p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-base font-bold tracking-tight text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
-                      <Target className="h-4 w-4 text-rose-500" aria-hidden="true" />
-                      <span>¿Me alcanza?</span>
-                    </h2>
-                    {!isPremiumUser && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-brand-red text-white text-[10px] font-bold">
-                        Pro
-                      </span>
-                    )}
-                  </div>
+                {/* Simulador ¿Me alcanza? desplegable */}
+                <CollapsibleSection
+                  title="¿Me alcanza?"
+                  subtitle="Simula una compra descontando tus pagos fijos antes de tu quincena"
+                  badge={!isPremiumUser ? 'Pro' : undefined}
+                  icon={<Target className="h-4 w-4 text-rose-500" aria-hidden="true" />}
+                >
                   {isPremiumUser ? (
-                    <>
-                      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    <div className="pt-3 space-y-3">
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
                         Descontamos tus pagos fijos pendientes antes de tu quincena (
                         <span className="font-mono font-semibold">{formatCOP(pendingRecurringBeforePaydayMinor)}</span>
                         ) para darte una respuesta real.
                       </p>
-                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <label className="relative flex-1 min-w-[180px]">
                           <span className="sr-only">Precio</span>
                           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-zinc-500">$</span>
@@ -2380,9 +2375,9 @@ export default function FinanceFlowApp() {
                           </p>
                         )}
                       </div>
-                    </>
+                    </div>
                   ) : (
-                    <div className="mt-3">
+                    <div className="pt-3">
                       <ProUpsellBanner
                         compact
                         title="Descubre si te alcanza antes de comprar"
@@ -2393,7 +2388,7 @@ export default function FinanceFlowApp() {
                       />
                     </div>
                   )}
-                </section>
+                </CollapsibleSection>
               </div>
             </div>
 
@@ -2442,49 +2437,67 @@ export default function FinanceFlowApp() {
                   })}
               </div>
             </section>
-            {/* FILA 5 BENTO (12 cols): Patrimonio mes a mes (Pro) + Asistente conversacional & IA privada (Pro) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* FILA 5 BENTO DESPLEGABLE: Patrimonio mes a mes (Pro) + Asistente & IA (Pro) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-6">
-                {isPremiumUser ? (
-                  <NetWorthHistoryChart
-                    points={monthlyNetWorthHistory}
-                    hideBalances={Boolean(currentUser.hideBalances)}
-                  />
-                ) : (
-                  <ProUpsellBanner
-                    compact
-                    title="Mira crecer tu patrimonio mes a mes"
-                    description="Visualiza la gráfica histórica de tus cuentas y patrimonio neto de los últimos 6 meses para saber si estás avanzando."
-                    highlights={['Gráfica histórica 6 meses', 'Variación neta en COP', 'Resumen mes a mes']}
-                    ctaLabel="Desbloquear Patrimonio Pro"
-                    onOpenCheckout={() => setShowProCheckoutModal(true)}
-                  />
-                )}
+                <CollapsibleSection
+                  title="Patrimonio en el tiempo"
+                  subtitle="Gráfica de evolución de tus cuentas mes a mes (últimos 6 meses)"
+                  badge={!isPremiumUser ? 'Pro' : undefined}
+                  icon={<PiggyBank className="h-4 w-4 text-violet-500" aria-hidden="true" />}
+                >
+                  <div className="pt-3">
+                    {isPremiumUser ? (
+                      <NetWorthHistoryChart
+                        points={monthlyNetWorthHistory}
+                        hideBalances={Boolean(currentUser.hideBalances)}
+                      />
+                    ) : (
+                      <ProUpsellBanner
+                        compact
+                        title="Mira crecer tu patrimonio mes a mes"
+                        description="Visualiza la gráfica histórica de tus cuentas y patrimonio neto de los últimos 6 meses para saber si estás avanzando."
+                        highlights={['Gráfica histórica 6 meses', 'Variación neta en COP', 'Resumen mes a mes']}
+                        ctaLabel="Desbloquear Patrimonio Pro"
+                        onOpenCheckout={() => setShowProCheckoutModal(true)}
+                      />
+                    )}
+                  </div>
+                </CollapsibleSection>
               </div>
               <div className="lg:col-span-6">
-                {isPremiumUser ? (
-                  <FinanceAssistantCard
-                    context={{
-                      todayIso: todayBogota,
-                      availableToSpendMinor,
-                      netWorthMinor: netWorth.netWorthMinor,
-                      nextPaydayIso: nextPayday,
-                      transactions,
-                      categories: SYSTEM_CATEGORIES,
-                      recurringPayments,
-                      debts,
-                    }}
-                  />
-                ) : (
-                  <ProUpsellBanner
-                    compact
-                    title="Pregúntale a tus finanzas en español"
-                    description="Consulta «¿cuánto gasté en comida este mes?» o «¿cuánto debo?» y activa la sugerencia inteligente de categorías sin enviar números de cuenta."
-                    highlights={['Asistente conversacional', 'IA de categorías privada', '100% en tu dispositivo']}
-                    ctaLabel="Desbloquear Asistente Pro"
-                    onOpenCheckout={() => setShowProCheckoutModal(true)}
-                  />
-                )}
+                <CollapsibleSection
+                  title="Pregúntale a tus finanzas"
+                  subtitle="Asistente conversacional local y sugerencia de categorías privada"
+                  badge={!isPremiumUser ? 'Pro' : undefined}
+                  icon={<Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />}
+                >
+                  <div className="pt-3">
+                    {isPremiumUser ? (
+                      <FinanceAssistantCard
+                        context={{
+                          todayIso: todayBogota,
+                          availableToSpendMinor,
+                          netWorthMinor: netWorth.netWorthMinor,
+                          nextPaydayIso: nextPayday,
+                          transactions,
+                          categories: SYSTEM_CATEGORIES,
+                          recurringPayments,
+                          debts,
+                        }}
+                      />
+                    ) : (
+                      <ProUpsellBanner
+                        compact
+                        title="Pregúntale a tus finanzas en español"
+                        description="Consulta «¿cuánto gasté en comida este mes?» o «¿cuánto debo?» y activa la sugerencia inteligente de categorías sin enviar números de cuenta."
+                        highlights={['Asistente conversacional', 'IA de categorías privada', '100% en tu dispositivo']}
+                        ctaLabel="Desbloquear Asistente Pro"
+                        onOpenCheckout={() => setShowProCheckoutModal(true)}
+                      />
+                    )}
+                  </div>
+                </CollapsibleSection>
               </div>
             </div>
           </div>
@@ -2699,16 +2712,24 @@ export default function FinanceFlowApp() {
         ================================================================== */}
         {activeTab === 'accounts' && (
           <div className="space-y-5">
-            {/* Conciliación rápida de saldo con el banco */}
-            <BalanceReconcileCard
-              accounts={accounts
-                .filter((a) => !a.deletedAt)
-                .map((account) => ({
-                  account,
-                  currentBalanceMinor: calculateAccountBalance(account, transactions),
-                }))}
-              onReconcile={handleReconcileAccount}
-            />
+            {/* Conciliación rápida de saldo con el banco (desplegable para mantener tus cuentas como protagonistas) */}
+            <CollapsibleSection
+              title="¿Tu saldo cuadra con el banco?"
+              subtitle="Compara contra tu app bancaria y ajusta la diferencia en 1 clic"
+              icon={<CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden="true" />}
+            >
+              <div className="pt-3">
+                <BalanceReconcileCard
+                  accounts={accounts
+                    .filter((a) => !a.deletedAt)
+                    .map((account) => ({
+                      account,
+                      currentBalanceMinor: calculateAccountBalance(account, transactions),
+                    }))}
+                  onReconcile={handleReconcileAccount}
+                />
+              </div>
+            </CollapsibleSection>
 
             <div className="flex flex-wrap items-end justify-between gap-3 px-1">
               <p className="text-[14px] text-zinc-500 dark:text-zinc-400">
@@ -2984,13 +3005,21 @@ export default function FinanceFlowApp() {
               onOpenProCheckout={() => setShowProCheckoutModal(true)}
             />
 
-            {/* 4. Configuración del salario */}
-            <WorkIncomeManager
-              initialProfile={workIncomeProfile}
-              accounts={accounts}
-              onSaveProfile={handleSaveWorkIncomeProfile}
-              onNotify={(msg) => setBanner({ type: 'success', text: msg })}
-            />
+            {/* 4. Configuración del salario (desplegable: se ajusta una sola vez) */}
+            <CollapsibleSection
+              title="Configurar salario, frecuencia y contrato"
+              subtitle="Ajusta tus días de quincena, salario mensual y cuenta de abono"
+              icon={<Calendar className="h-4 w-4 text-rose-500" aria-hidden="true" />}
+            >
+              <div className="pt-3">
+                <WorkIncomeManager
+                  initialProfile={workIncomeProfile}
+                  accounts={accounts}
+                  onSaveProfile={handleSaveWorkIncomeProfile}
+                  onNotify={(msg) => setBanner({ type: 'success', text: msg })}
+                />
+              </div>
+            </CollapsibleSection>
           </div>
         )}
 

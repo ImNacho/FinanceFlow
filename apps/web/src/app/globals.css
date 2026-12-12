@@ -436,6 +436,25 @@
     pointer-events: none;
   }
 
+  /* Secciones desplegables nativas (<details>/<summary>) con chevron animado en GPU */
+  .ff-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ff-disclosure-chevron {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ff-disclosure[open] > .ff-disclosure-summary .ff-disclosure-chevron {
+    transform: rotate(180deg);
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .ff-disclosure {
+      interpolate-size: allow-keywords;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .ff-pro-cta:hover::after {
       transform: translateX(120%);
