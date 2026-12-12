@@ -116,6 +116,19 @@ import { BalanceReconcileCard } from '@/components/planning/balance-reconcile-ca
 import { NetWorthHistoryChart } from '@/components/insights/net-worth-history-chart';
 import { FinanceAssistantCard } from '@/components/insights/finance-assistant-card';
 import { PdfStatementImporter } from '@/components/imports/pdf-statement-importer';
+import { TransactionsView } from '@/components/dashboard/transactions-view';
+import { GoalsView } from '@/components/dashboard/goals-view';
+import {
+  CURRENT_USER_KEY,
+  DEMO_ACCOUNTS,
+  SAMPLE_CSV_EXTRACT,
+  SAVED_PROFILES_KEY,
+  STORAGE_KEY,
+  SYSTEM_CATEGORIES,
+  THEME_STORAGE_KEY,
+  type GoalItem,
+  type PaydayConfig,
+} from '@/lib/vault/defaults';
 import {
   loadUserCustomBanks,
   SmartNotificationsAndBanksHub,
@@ -136,168 +149,6 @@ import {
   type AppModuleId,
   type FinanceUser,
 } from '@/lib/supabase/client';
-
-interface CategoryItem {
-  id: string;
-  name: string;
-  parentId?: string | null;
-  kind: 'income' | 'expense';
-  color: string;
-}
-
-interface GoalItem {
-  id: string;
-  name: string;
-  targetMinor: number;
-  targetDate: string;
-  pocketAccountId: string;
-}
-
-interface PaydayConfig {
-  frequency: 'biweekly' | 'monthly';
-  daysOfMonth: number[];
-  amountMinor: number;
-  accountId: string;
-  adjustment: BusinessDayAdjustment;
-  isEmployee: boolean;
-}
-
-const SYSTEM_CATEGORIES: CategoryItem[] = [
-  { id: SYSTEM_CATEGORY_IDS.SALARIO, name: 'Salario y Nómina', kind: 'income', color: '#34c759' },
-  {
-    id: SYSTEM_CATEGORY_IDS.PRESTACIONES,
-    name: 'Prima y Prestaciones',
-    kind: 'income',
-    color: '#30b0c7',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.HONORARIOS,
-    name: 'Honorarios Independiente',
-    kind: 'income',
-    color: '#32ade6',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.SUPERMERCADO,
-    name: 'Supermercado',
-    parentId: SYSTEM_CATEGORY_IDS.ALIMENTACION,
-    kind: 'expense',
-    color: '#ff9500',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.RESTAURANTES,
-    name: 'Restaurantes y Café',
-    parentId: SYSTEM_CATEGORY_IDS.ALIMENTACION,
-    kind: 'expense',
-    color: '#ffcc00',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.DOMICILIOS,
-    name: 'Domicilios',
-    parentId: SYSTEM_CATEGORY_IDS.ALIMENTACION,
-    kind: 'expense',
-    color: '#ff2d55',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.ALIMENTACION,
-    name: 'Alimentación General',
-    kind: 'expense',
-    color: '#ff6b22',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.VIVIENDA,
-    name: 'Vivienda y Arriendo',
-    kind: 'expense',
-    color: '#007aff',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.SERVICIOS_PUBLICOS,
-    name: 'Servicios Públicos',
-    parentId: SYSTEM_CATEGORY_IDS.VIVIENDA,
-    kind: 'expense',
-    color: '#5ac8fa',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.TRANSPORTE,
-    name: 'Transporte y Movilidad',
-    kind: 'expense',
-    color: '#af52de',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.ENTRETENIMIENTO,
-    name: 'Suscripciones y Ocio',
-    kind: 'expense',
-    color: '#ff2d55',
-  },
-  { id: SYSTEM_CATEGORY_IDS.SALUD, name: 'Salud y Bienestar', kind: 'expense', color: '#ff3b30' },
-  {
-    id: SYSTEM_CATEGORY_IDS.GASTOS_FINANCIEROS,
-    name: 'Gastos Financieros',
-    kind: 'expense',
-    color: '#8e8e93',
-  },
-  {
-    id: SYSTEM_CATEGORY_IDS.IMPUESTOS_GMF,
-    name: 'Impuestos y 4×1000',
-    kind: 'expense',
-    color: '#5856d6',
-  },
-  { id: SYSTEM_CATEGORY_IDS.OTROS_GASTOS, name: 'Otros Gastos', kind: 'expense', color: '#8e8e93' },
-];
-
-const SAMPLE_CSV_EXTRACT = `Fecha,Descripción,Valor,Saldo
-2026-10-18,PAGO RAPPI 8841 MEDELLIN,-38900,3211100
-2026-10-19,COMPRA EN JUAN VALDEZ BOGOTA,-11500,3199600
-2026-10-19,COMPRA EN JUAN VALDEZ BOGOTA,-11500,3188100
-2026-10-20,COMPRA EN EXITO ENVIGADO,-185000,3003100
-2026-10-21,PAGO PSE EPM SERVICIOS,-210000,2793100
-2026-10-22,GRAVAMEN 4X1000 GMF,-4200,2788900`;
-
-const STORAGE_KEY = 'financeflow_v3_state';
-const THEME_STORAGE_KEY = 'financeflow_v3_theme';
-const CURRENT_USER_KEY = 'financeflow_v3_current_user';
-const SAVED_PROFILES_KEY = 'financeflow_v3_saved_profiles';
-
-const DEMO_ACCOUNTS: CoreAccount[] = [
-  {
-    id: '11111111-1111-4111-8111-111111111101',
-    name: 'Bancolombia Ahorros',
-    type: 'bank',
-    openingBalanceMinor: pesosToMinor(1_850_000),
-    isGmfExempt: true,
-    includeInNetWorth: true,
-  },
-  {
-    id: '11111111-1111-4111-8111-111111111102',
-    name: 'Nequi',
-    type: 'wallet',
-    openingBalanceMinor: pesosToMinor(420_000),
-    isGmfExempt: false,
-    includeInNetWorth: true,
-  },
-  {
-    id: '11111111-1111-4111-8111-111111111103',
-    name: 'Bolsillo Nuevo PC',
-    type: 'pocket',
-    parentAccountId: '11111111-1111-4111-8111-111111111101',
-    openingBalanceMinor: pesosToMinor(600_000),
-    isReserved: true,
-    includeInNetWorth: true,
-  },
-  {
-    id: '11111111-1111-4111-8111-111111111104',
-    name: 'Efectivo Billetera',
-    type: 'cash',
-    openingBalanceMinor: pesosToMinor(120_000),
-    includeInNetWorth: true,
-  },
-  {
-    id: '11111111-1111-4111-8111-111111111105',
-    name: 'Tarjeta Nu / Visa',
-    type: 'credit_card',
-    openingBalanceMinor: 0,
-    includeInNetWorth: true,
-  },
-];
 
 export default function FinanceFlowApp() {
   const todayBogota = useMemo(() => getColombiaToday(), []);
@@ -2780,126 +2631,17 @@ export default function FinanceFlowApp() {
             VISTA 3: ACTIVIDAD Y ASIENTOS (MODO CLARO Y OSCURO)
         ================================================================== */}
         {activeTab === 'transactions' && (
-          <section className="rounded-3xl bg-rose-card border border-rose-subtle p-5 sm:p-7">
-            {ownTransferSuggestions.length > 0 && (
-              <p className="mb-4 rounded-2xl border border-amber-500/25 bg-amber-500/[0.08] p-3 text-[13.5px] text-amber-800 dark:text-amber-200">
-                {ownTransferSuggestions.length === 1
-                  ? 'Hay un movimiento que parece ser entre tus propias cuentas.'
-                  : `Hay ${ownTransferSuggestions.length} movimientos que parecen ser entre tus propias cuentas.`}{' '}
-                No cuentan como gasto si los registras como «Entre cuentas».
-              </p>
-            )}
-
-            {transactions.filter((t) => !t.deletedAt).length === 0 ? (
-              <div className="py-10 text-center">
-                <p className="text-[15px] text-zinc-600 dark:text-zinc-300">Aún no tienes movimientos.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEntryMode('expense');
-                    setActiveTab('quick-entry');
-                  }}
-                  className="spring-interactive mt-4 min-h-[48px] px-5 rounded-full bg-brand-red text-white text-[15px] font-semibold"
-                >
-                  Registrar el primero
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {Array.from(
-                  transactions
-                    .filter((t) => !t.deletedAt)
-                    .reduce((groups, t) => {
-                      const list = groups.get(t.bookedOn) ?? [];
-                      list.push(t);
-                      groups.set(t.bookedOn, list);
-                      return groups;
-                    }, new Map<string, CoreTransaction[]>()),
-                )
-                  .sort(([a], [b]) => (a < b ? 1 : -1))
-                  .map(([day, dayTxns]) => (
-                    <div key={day}>
-                      <h3 className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
-                        {day === todayBogota
-                          ? 'Hoy'
-                          : day === addCivilDays(todayBogota, -1)
-                            ? 'Ayer'
-                            : formatColombiaDate(day, 'long')}
-                      </h3>
-                      <ul className="mt-1 divide-y divide-[var(--hairline)]">
-                        {dayTxns.map((t) => {
-                          const firstEntry = t.entries[0];
-                          const secondEntry = t.entries[1];
-                          const acc1 = accounts.find((a) => a.id === firstEntry?.accountId);
-                          const acc2 = accounts.find((a) => a.id === secondEntry?.accountId);
-                          const category = SYSTEM_CATEGORIES.find((c) => c.id === t.categoryId);
-                          const CatIcon = t.kind === 'transfer' ? ArrowLeftRight : getCategoryVisuals(t.categoryId).icon;
-                          const categoryHistory = transactions
-                            .filter(
-                              (other) =>
-                                !other.deletedAt &&
-                                other.id !== t.id &&
-                                other.kind === 'expense' &&
-                                other.categoryId === t.categoryId,
-                            )
-                            .map((other) => Math.abs(other.entries[0]?.amountMinor ?? 0));
-                          const isUnusual =
-                            t.kind === 'expense' && isUnusualExpense(firstEntry?.amountMinor ?? 0, categoryHistory).isUnusual;
-
-                          return (
-                            <li key={t.id} className="py-3 flex items-start justify-between gap-3">
-                              <div className="flex items-start gap-3 min-w-0 flex-1">
-                                <span className="mt-0.5 h-10 w-10 rounded-full surface-sunken text-zinc-600 dark:text-zinc-300 flex items-center justify-center shrink-0">
-                                  <CatIcon className="h-4 w-4" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-[14.5px] font-medium text-zinc-950 dark:text-zinc-50 line-clamp-2 break-words">{t.description}</p>
-                                  <p className="text-[12.5px] text-zinc-500 dark:text-zinc-400 truncate">
-                                    {t.kind === 'transfer'
-                                      ? `De ${acc1?.name ?? 'una cuenta'} a ${acc2?.name ?? 'otra cuenta'}`
-                                      : `${category?.name ?? 'Sin categoría'}, ${acc1?.name ?? 'Cuenta'}`}
-                                  </p>
-                                  {isUnusual && (
-                                    <p className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-amber-700 dark:text-amber-400">
-                                      <AlertTriangle className="h-3.5 w-3.5" />
-                                      Más alto de lo que sueles gastar aquí
-                                    </p>
-                                  )}
-                                  {t.location && <LocationLine location={t.location} showMap />}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <span
-                                  className={`text-[14.5px] font-mono font-semibold ${
-                                    t.kind === 'income'
-                                      ? 'text-emerald-700 dark:text-emerald-400'
-                                      : t.kind === 'transfer'
-                                        ? 'text-zinc-500 dark:text-zinc-400'
-                                        : 'text-zinc-950 dark:text-zinc-50'
-                                  }`}
-                                >
-                                  {t.kind === 'transfer'
-                                    ? formatCOP(Math.abs(firstEntry?.amountMinor ?? 0))
-                                    : formatCOP(firstEntry?.amountMinor ?? 0, { explicitSign: true })}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteTxn(t)}
-                                  className="h-11 w-11 rounded-full text-zinc-400 hover:text-[#c81e43] hover:bg-brand-red-soft flex items-center justify-center transition-colors"
-                                  aria-label={`Eliminar ${t.description}`}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </section>
+          <TransactionsView
+            accounts={accounts}
+            transactions={transactions}
+            todayBogota={todayBogota}
+            ownTransferSuggestionsCount={ownTransferSuggestions.length}
+            onStartFirstExpense={() => {
+              setEntryMode('expense');
+              setActiveTab('quick-entry');
+            }}
+            onRequestDelete={setConfirmDeleteTxn}
+          />
         )}
 
         {/* =================================================================
@@ -3060,165 +2802,34 @@ export default function FinanceFlowApp() {
             VISTA 5: METAS DE AHORRO VINCULADAS A BOLSILLOS
         ================================================================== */}
         {activeTab === 'goals' && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-              <p className="text-[14px] text-zinc-500 dark:text-zinc-400">Lo que ahorras en cada bolsillo cuenta para su meta.</p>
-              {(isPremiumUser || goals.length < 1) && (
-                <button
-                  type="button"
-                  onClick={() => setShowNewGoal((v) => !v)}
-                  aria-expanded={showNewGoal}
-                  className="spring-interactive min-h-[44px] px-4 rounded-full bg-brand-red text-white text-[14px] font-semibold inline-flex items-center gap-2"
-                >
-                  {showNewGoal ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4 stroke-[2.2]" />}
-                  {showNewGoal ? 'Cancelar' : 'Nueva meta'}
-                </button>
-              )}
-            </div>
-
-            {showNewGoal && (
-              <section className="dock-panel-in rounded-3xl bg-rose-card border border-rose-subtle p-5 sm:p-7">
-                <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">Nueva meta</h2>
-                {pocketAccounts.length === 0 ? (
-                  <div className="mt-3">
-                    <p className="text-[14px] text-zinc-600 dark:text-zinc-300">
-                      Cada meta se guarda en un bolsillo de ahorro. Crea uno primero en Cuentas.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewAccType('pocket');
-                        setShowNewAccount(true);
-                        setActiveTab('accounts');
-                      }}
-                      className="spring-interactive mt-4 min-h-[44px] px-4 rounded-full border border-hairline-strong text-[14px] font-semibold text-zinc-800 dark:text-zinc-100"
-                    >
-                      Crear un bolsillo
-                    </button>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      handleCreateGoal(e);
-                      setShowNewGoal(false);
-                    }}
-                    className="mt-4 grid gap-4 sm:grid-cols-3"
-                  >
-                    <label className="block">
-                      <span className="text-[14px] font-medium text-zinc-500 dark:text-zinc-400">¿Para qué ahorras?</span>
-                      <input
-                        type="text"
-                        required
-                        value={newGoalName}
-                        onChange={(e) => setNewGoalName(e.target.value)}
-                        placeholder="Ej. Viaje a Santa Marta"
-                        className="mt-1.5 w-full min-h-[48px] px-4 rounded-2xl surface-sunken border border-hairline text-[15px] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:border-[#c81e43]"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="text-[14px] font-medium text-zinc-500 dark:text-zinc-400">¿Cuánto necesitas?</span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        required
-                        value={newGoalTarget}
-                        onChange={(e) => setNewGoalTarget(e.target.value)}
-                        placeholder="$ 0"
-                        className="mt-1.5 w-full min-h-[48px] px-4 rounded-2xl surface-sunken border border-hairline text-[15px] font-mono font-semibold text-zinc-950 dark:text-zinc-50 focus:outline-none focus:border-[#c81e43]"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="text-[14px] font-medium text-zinc-500 dark:text-zinc-400">¿En qué bolsillo?</span>
-                      <select
-                        value={newGoalPocketId}
-                        onChange={(e) => setNewGoalPocketId(e.target.value)}
-                        className="ff-select mt-1.5 w-full min-h-[48px] px-4 text-[15px]"
-                      >
-                        {pocketAccounts.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      type="submit"
-                      className="sm:col-span-3 spring-interactive min-h-[52px] rounded-full bg-brand-red shadow-brand-red text-white text-[15px] font-semibold"
-                    >
-                      Crear meta
-                    </button>
-                  </form>
-                )}
-              </section>
-            )}
-
-            {goals.length === 0 && !showNewGoal ? (
-              <p className="px-1 text-[15px] text-zinc-600 dark:text-zinc-300">
-                Aún no tienes metas. Crea una para ver cuánto te falta.
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {goals.map((goal) => {
-                  const pocket = accounts.find((a) => a.id === goal.pocketAccountId);
-                  const currentMinor = pocket ? calculateAccountBalance(pocket, transactions) : 0;
-                  const pct =
-                    goal.targetMinor > 0
-                      ? Math.min(100, Math.max(0, Math.round((currentMinor / goal.targetMinor) * 100)))
-                      : 0;
-                  const missingMinor = Math.max(0, goal.targetMinor - currentMinor);
-                  return (
-                    <section key={goal.id} className="rounded-3xl bg-rose-card border border-rose-subtle p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-[16px] font-semibold text-zinc-950 dark:text-zinc-50 truncate">{goal.name}</h3>
-                          <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
-                            En {pocket?.name ?? 'tu bolsillo'}, para el {formatColombiaDate(goal.targetDate)}
-                          </p>
-                        </div>
-                        <span className="text-[16px] font-mono font-semibold text-zinc-950 dark:text-zinc-50">{pct}%</span>
-                      </div>
-                      <div className="mt-4 h-2 rounded-full surface-sunken overflow-hidden" aria-hidden="true">
-                        <div className="h-full rounded-full bg-brand-red transition-all duration-500" style={{ width: `${pct}%` }} />
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-[13.5px] text-zinc-600 dark:text-zinc-300">
-                          {missingMinor > 0 ? (
-                            <>
-                              Te faltan <span className="font-mono font-semibold">{formatCOP(missingMinor)}</span>
-                            </>
-                          ) : (
-                            '¡Lo lograste!'
-                          )}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEntryMode('transfer');
-                            setEntryToAccountId(goal.pocketAccountId);
-                            setEntryDescription(`Ahorro para ${goal.name}`);
-                            setActiveTab('quick-entry');
-                          }}
-                          className="spring-interactive min-h-[44px] px-4 rounded-full bg-brand-red text-white text-[14px] font-semibold"
-                        >
-                          Ahorrar
-                        </button>
-                      </div>
-                    </section>
-                  );
-                })}
-              </div>
-            )}
-
-            {!isPremiumUser && goals.length >= 1 && (
-              <ProUpsellBanner
-                title="Crea todas las metas de ahorro que quieras"
-                description="Separa viajes, fondo de emergencia, apartamento o estudios con bolsillos independientes sin límites."
-                highlights={['Metas ilimitadas', 'Bolsillos reservados', 'Seguimiento automático']}
-                ctaLabel="Activar Metas Pro"
-                onOpenCheckout={() => setShowProCheckoutModal(true)}
-              />
-            )}
-          </div>
+          <GoalsView
+            goals={goals}
+            accounts={accounts}
+            pocketAccounts={pocketAccounts}
+            transactions={transactions}
+            isPremiumUser={isPremiumUser}
+            showNewGoal={showNewGoal}
+            onToggleNewGoal={() => setShowNewGoal((v) => !v)}
+            newGoalName={newGoalName}
+            onChangeNewGoalName={setNewGoalName}
+            newGoalTarget={newGoalTarget}
+            onChangeNewGoalTarget={setNewGoalTarget}
+            newGoalPocketId={newGoalPocketId}
+            onChangeNewGoalPocketId={setNewGoalPocketId}
+            onCreateGoal={handleCreateGoal}
+            onGoCreatePocket={() => {
+              setNewAccType('pocket');
+              setShowNewAccount(true);
+              setActiveTab('accounts');
+            }}
+            onQuickSaveToGoal={(goal) => {
+              setEntryMode('transfer');
+              setEntryToAccountId(goal.pocketAccountId);
+              setEntryDescription(`Ahorro para ${goal.name}`);
+              setActiveTab('quick-entry');
+            }}
+            onOpenProCheckout={() => setShowProCheckoutModal(true)}
+          />
         )}
 
         {/* =================================================================
